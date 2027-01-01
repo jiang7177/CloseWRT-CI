@@ -1,0 +1,27 @@
+name: CI-Validate
+
+# 临时验证：通过定时事件触发 WRT-TEST，验证完成后立即删除本文件
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch WRT-TEST on main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          response=$(curl -sS -w '\n%{http_code}' -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/WRT-TEST.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"CONFIG":"MT7981","SOURCE":"Yuzhii0718/immortalwrt-mt798x-6.6-padavanonly","BRANCH":"openwrt-24.10-6.6","PACKAGE":"","TEST":"true"}}')
+          echo "$response"
+          test "$(echo "$response" | tail -n 1)" = "204"
