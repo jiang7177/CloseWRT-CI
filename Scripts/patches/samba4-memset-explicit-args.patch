@@ -1,0 +1,13 @@
+--- a/lib/replace/replace.c
++++ b/lib/replace/replace.c
+@@ -969,9 +969,9 @@
+ 		return ERANGE;
+ 	}
+ 
+ #if defined(HAVE_MEMSET_EXPLICIT)
+-	memset_explicit(dest, destsz, ch, count);
++	memset_explicit(dest, ch, count);
+ #else /* HAVE_MEMSET_EXPLICIT */
+ 	memset(dest, ch, count);
+ # if defined(HAVE_GCC_VOLATILE_MEMORY_PROTECTION)
+ 	/* See http://llvm.org/bugs/show_bug.cgi?id=15495 */

@@ -62,7 +62,8 @@ env:
 jobs:
   core:
     name: ${{inputs.WRT_SOURCE}}
-    runs-on: ubuntu-latest
+    # 固定到 Ubuntu 24.04，避免 ubuntu-latest 自动升级到 26.04 后引入新的 glibc 兼容问题
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: write
@@ -177,6 +178,10 @@ jobs:
 
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+
+          # Samba 4.18.11 的 host 构建在新版 glibc 下需要修正 memset_explicit() 调用参数
+          cp "$GITHUB_WORKSPACE/Scripts/patches/samba4-memset-explicit-args.patch" \
+            ./feeds/packages/net/samba4/patches/106-fix-memset-explicit-args.patch
 
       - name: Custom Packages
         run: |
