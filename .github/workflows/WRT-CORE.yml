@@ -213,6 +213,13 @@ jobs:
             exit 1
           fi
 
+          DEVICE_COUNT=$(grep -c '^CONFIG_TARGET_DEVICE_.*=y$' .config || true)
+          if [ "$DEVICE_COUNT" -eq 0 ]; then
+            echo "::error::make defconfig 没有选中任何设备 profile，请检查 Config/$WRT_CONFIG.txt 里的设备名"
+            exit 1
+          fi
+          echo "已选中 $DEVICE_COUNT 个设备 profile"
+
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
         run: |

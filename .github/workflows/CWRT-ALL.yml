@@ -40,8 +40,9 @@ jobs:
       fail-fast: false
       #max-parallel: 4
       matrix:
-      #  CONFIG: [MT7981, MT7986]
-            CONFIG: [MT7981]
+        # 当前只编译 MT7981（WMA301 2.1）；如需恢复 MT7986，取消下一行注释
+        # CONFIG: [MT7981, MT7986]
+        CONFIG: [MT7981]
         REPO_INFO:
           - {SOURCE: "Yuzhii0718/immortalwrt-mt798x-6.6-padavanonly", BRANCH: "openwrt-24.10-6.6"}
           #- {SOURCE: "chasey-dev/immortalwrt-mt798x-rebase", BRANCH: "25.12"}
@@ -75,7 +76,7 @@ jobs:
       WRT_TEST: ${{inputs.TEST || false}}
 
   # 构建成功后再清理旧产物，构建失败时保留上一版固件；
-  # 保留最新 2 个 Release，即本次 MT7981、MT7986 的构建结果。
+  # 当前 matrix 只有 MT7981，因此保留最新 1 个 Release；恢复 MT7986 时改回 2。
   cleanup:
     needs: config
     if: ${{ !inputs.TEST && needs.config.result == 'success' }}
@@ -86,7 +87,7 @@ jobs:
         with:
           gh_token: ${{secrets.GITHUB_TOKEN}}
           delete_releases: true
-          releases_keep_latest: 2
+          releases_keep_latest: 1
           delete_tags: true
           delete_workflows: true
           workflows_keep_day: 0
