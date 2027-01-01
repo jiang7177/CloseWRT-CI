@@ -2,11 +2,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 VIKINGYFY
 
-#彻底移除firewall4(nftables)，强制使用firewall3(iptables)
-find ./package ./feeds -maxdepth 5 -type d -name "firewall4" -exec rm -rf {} +
-#同时移除nftables-json(firewall4专属依赖)
-find ./package ./feeds -maxdepth 5 -type d -name "nftables-json" -exec rm -rf {} +
-
 #移除luci-app-attendedsysupgrade
 find ./feeds/luci/collections/ -type f -name "Makefile" -exec sed -i "/attendedsysupgrade/d" {} +
 #修改默认主题
@@ -48,11 +43,3 @@ fi
 if [ -n "$WRT_PACKAGE" ]; then
 	echo -e "$WRT_PACKAGE" >> ./.config
 fi
-
-#强制切换firewall3：defconfig后清理被依赖拉回的firewall4及fw4专属组件
-make defconfig -j$(nproc)
-sed -i 's/^CONFIG_PACKAGE_firewall4=.*/# CONFIG_PACKAGE_firewall4 is not set/' .config
-sed -i 's/^CONFIG_PACKAGE_kmod-nft-tproxy=.*/# CONFIG_PACKAGE_kmod-nft-tproxy is not set/' .config
-sed -i 's/^CONFIG_PACKAGE_dnsmasq_full_nftset=.*/# CONFIG_PACKAGE_dnsmasq_full_nftset is not set/' .config
-echo "CONFIG_PACKAGE_dnsmasq_full_ipset=y" >> .config
-make defconfig -j$(nproc)
