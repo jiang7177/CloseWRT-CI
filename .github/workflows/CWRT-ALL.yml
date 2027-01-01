@@ -7,8 +7,8 @@ name: CWRT-ALL
 #CI计划
 on:
   #自动编译：每周一早上5点
- # schedule:
-  #  - cron: 0 21 * * 0
+  schedule:
+    - cron: 0 21 * * 0
   #手动编译
   workflow_dispatch:
     inputs:
@@ -22,29 +22,19 @@ on:
         required: false
         type: boolean
 
-env:
-  GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
-
 #CI权限
-permissions: write-all
+permissions:
+  contents: write
+  actions: write
+
+#同一时间只运行一个构建，避免手动与定时任务并发时互相删除 Release 或缓存
+concurrency:
+  group: cwrt-all-${{ github.ref }}
+  cancel-in-progress: false
 
 #CI任务
 jobs:
-  cleanup:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Delete old Releases and Workflows
-        uses: ophub/delete-releases-workflows@main
-        with:
-          gh_token: ${{secrets.GITHUB_TOKEN}}
-          delete_releases: true
-          releases_keep_latest: 0
-          delete_tags: true
-          delete_workflows: true
-          workflows_keep_day: 0
-
   config:
-    needs: cleanup
     name: ${{matrix.CONFIG}}
     strategy:
       fail-fast: false
@@ -82,3 +72,20 @@ jobs:
       WRT_PACKAGE: ${{inputs.PACKAGE}}
       #仅输出配置文件
       WRT_TEST: ${{inputs.TEST || false}}
+
+  # 构建成功后再清理旧产物，构建失败时保留上一版固件；
+  # 保留最新 2 个 Release，即本次 MT7981、MT7986 的构建结果。
+  cleanup:
+    needs: config
+    if: ${{ !inputs.TEST && needs.config.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old Releases and Workflows
+        uses: ophub/delete-releases-workflows@main
+        with:
+          gh_token: ${{secrets.GITHUB_TOKEN}}
+          delete_releases: true
+          releases_keep_latest: 2
+          delete_tags: true
+          delete_workflows: true
+          workflows_keep_day: 0
