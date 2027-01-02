@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: MIT
+
+# TP-Link WMA301 2.1 专属固件；与 MT7981/MT7986 通用工作流隔离
+name: WMA301-2.1
+
+on:
+  workflow_dispatch:
+    inputs:
+      PACKAGE:
+        description: '手动调整插件包，多个请用\n符号隔开。'
+        required: false
+        type: string
+      TEST:
+        description: '仅输出配置文件，不编译固件。'
+        default: false
+        required: false
+        type: boolean
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: wma301-2.1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  config:
+    name: WMA301-2.1
+    uses: ./.github/workflows/WRT-CORE.yml
+    with:
+      WRT_CONFIG: WMA301-2.1
+      # 专属通用配置：firewall4 等设置不影响通用 GENERAL.txt
+      WRT_GENERAL: GENERAL-WMA301
+      WRT_FIREWALL: firewall4
+      # 独立的构建缓存命名空间，避免影响 MT7981/MT7986 的缓存
+      WRT_CACHE_SCOPE: WMA301
+      WRT_THEME: aurora
+      WRT_NAME: CWRT
+      WRT_SSID: CWRT
+      WRT_WORD: 12345678
+      WRT_IP: 192.168.10.1
+      WRT_PW: 无
+      WRT_REPO: https://github.com/Yuzhii0718/immortalwrt-mt798x-6.6-padavanonly.git
+      WRT_BRANCH: openwrt-24.10-6.6
+      WRT_SOURCE: Yuzhii0718/immortalwrt-mt798x-6.6-padavanonly
+      WRT_PACKAGE: ${{inputs.PACKAGE}}
+      WRT_TEST: ${{inputs.TEST || false}}
+
+  # 只清理本专属工作流生成的 Release，不碰通用工作流的产物。
+  cleanup:
+    needs: config
+    if: ${{ !inputs.TEST && needs.config.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Keep only the latest WMA301-2.1 release
+        env:
+          GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+        run: |
+          set -euo pipefail
+          tags=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
+            --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[] | select(.tagName | startswith("WMA301-2.1-")) | .tagName')
+          seen=0
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            seen=$((seen + 1))
+            [ "$seen" -eq 1 ] && continue
+            echo "deleting old WMA301-2.1 release: $tag"
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          done <<< "$tags"

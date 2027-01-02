@@ -44,6 +44,18 @@ on:
         required: false
         default: false
         type: boolean
+      WRT_GENERAL:
+        required: false
+        default: GENERAL
+        type: string
+      WRT_FIREWALL:
+        required: false
+        default: firewall3
+        type: string
+      WRT_CACHE_SCOPE:
+        required: false
+        default: ''
+        type: string
 
 env:
   WRT_CONFIG: ${{inputs.WRT_CONFIG}}
@@ -58,6 +70,9 @@ env:
   WRT_SOURCE: ${{inputs.WRT_SOURCE}}
   WRT_PACKAGE: ${{inputs.WRT_PACKAGE}}
   WRT_TEST: ${{inputs.WRT_TEST}}
+  WRT_GENERAL: ${{inputs.WRT_GENERAL}}
+  WRT_FIREWALL: ${{inputs.WRT_FIREWALL}}
+  WRT_CACHE_SCOPE: ${{inputs.WRT_CACHE_SCOPE}}
 
 jobs:
   core:
@@ -104,7 +119,11 @@ jobs:
           WRT_CACHE_SOURCE=${WRT_SOURCE//\//-}
           WRT_CACHE_BRANCH=${WRT_BRANCH//\//-}
           WRT_CACHE_TARGET="$WRT_TARGET-$WRT_SUBTARGET"
-          WRT_CACHE_PREFIX="wrt-$WRT_CACHE_SOURCE-$WRT_CACHE_BRANCH-$WRT_CACHE_TARGET"
+          WRT_CACHE_PREFIX="wrt-$WRT_CACHE_SOURCE-$WRT_CACHE_BRANCH"
+          if [ -n "${WRT_CACHE_SCOPE:-}" ]; then
+            WRT_CACHE_PREFIX="$WRT_CACHE_PREFIX-$WRT_CACHE_SCOPE"
+          fi
+          WRT_CACHE_PREFIX="$WRT_CACHE_PREFIX-$WRT_CACHE_TARGET"
           WRT_WIFI=$(grep -oE 'WIFI-(YES|NO)$' <<< "${WRT_CONFIG^^}" || true); WRT_WIFI=${WRT_WIFI:-none}
 
           {
@@ -199,13 +218,32 @@ jobs:
             cat "$GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt" >> .config
           else
             # 设备配置优先于通用默认值。
-            ./scripts/kconfig.pl + "$GITHUB_WORKSPACE/Config/GENERAL.txt" "$GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt" >> .config
+            ./scripts/kconfig.pl + "$GITHUB_WORKSPACE/Config/$WRT_GENERAL.txt" "$GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt" >> .config
           fi
 
           $GITHUB_WORKSPACE/Scripts/Settings.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
 
-          make defconfig -j"$(nproc)" && make clean -j"$(nproc)"
+          if [[ "$WRT_FIREWALL" == "firewall3" ]]; then
+            # 普通工作流沿用原仓库的 firewall3/iptables 路线
+            find ./package ./feeds -maxdepth 5 -type d -name "firewall4" -exec rm -rf {} +
+            find ./package ./feeds -maxdepth 5 -type d -name "nftables-json" -exec rm -rf {} +
+          elif [[ "$WRT_FIREWALL" != "firewall4" ]]; then
+            echo "::error::WRT_FIREWALL 只能是 firewall3 或 firewall4，收到：$WRT_FIREWALL"
+            exit 1
+          fi
+
+          make defconfig -j"$(nproc)"
+
+          if [[ "$WRT_FIREWALL" == "firewall3" ]]; then
+            sed -i 's/^CONFIG_PACKAGE_firewall4=.*/# CONFIG_PACKAGE_firewall4 is not set/' .config
+            sed -i 's/^CONFIG_PACKAGE_kmod-nft-tproxy=.*/# CONFIG_PACKAGE_kmod-nft-tproxy is not set/' .config
+            sed -i 's/^CONFIG_PACKAGE_dnsmasq_full_nftset=.*/# CONFIG_PACKAGE_dnsmasq_full_nftset is not set/' .config
+            echo "CONFIG_PACKAGE_dnsmasq_full_ipset=y" >> .config
+            make defconfig -j"$(nproc)"
+          fi
+
+          make clean -j"$(nproc)"
 
           if ! grep -Fxq "CONFIG_TARGET_BOARD=\"$WRT_TARGET\"" .config || ! grep -Fxq "CONFIG_TARGET_SUBTARGET=\"$WRT_SUBTARGET\"" .config; then
             echo "::error::make defconfig 未选中 $WRT_TARGET/$WRT_SUBTARGET"

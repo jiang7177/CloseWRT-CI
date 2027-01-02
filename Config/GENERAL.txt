@@ -1,13 +1,12 @@
 #科学插件调整
-#使用OpenClash（firewall4/nftables 路线），关闭 homeproxy/momo/nikki 避免相互冲突
+#使用OpenClash，关闭homeproxy/momo/nikki避免fw4冲突
 CONFIG_PACKAGE_luci-app-homeproxy=n
 CONFIG_PACKAGE_luci-app-momo=n
 CONFIG_PACKAGE_luci-app-nikki=n
 CONFIG_PACKAGE_luci-app-openclash=y
-#防火墙：使用 firewall4 (nftables)，不改用 firewall3
-CONFIG_PACKAGE_firewall4=y
-# CONFIG_PACKAGE_firewall is not set
-CONFIG_PACKAGE_dnsmasq_full_nftset=y
+#防火墙切换：使用firewall3(iptables)，关闭firewall4(nftables)
+CONFIG_PACKAGE_firewall=y
+CONFIG_PACKAGE_firewall4=n
 #校园网模拟PC + UA3F
 CONFIG_PACKAGE_luci-app-likepc=y
 CONFIG_PACKAGE_ua3f=y
