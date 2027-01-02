@@ -52,8 +52,8 @@ Config——自定义配置
 
 - 设备：仅 `tplink_wma301_2.1`（stock layout）
 - 源码：`Yuzhii0718/immortalwrt-mt798x-6.6-padavanonly` / `openwrt-24.10-6.6`
-- 防火墙：`firewall4`（nftables）
-- 专属配置：`Config/WMA301-2.1.txt`、`Config/GENERAL-WMA301.txt`
+- 所有构建统一使用 `firewall4`（nftables）和 `apk` 包管理器
+- 专属设备配置：`Config/WMA301-2.1.txt`，其余通用配置共用 `Config/GENERAL.txt`
 - 使用独立构建缓存，只清理本专属工作流的 Release，不影响 `CWRT-ALL` 的 MT7981/MT7986 构建
 
 #

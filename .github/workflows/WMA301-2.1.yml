@@ -30,9 +30,6 @@ jobs:
     uses: ./.github/workflows/WRT-CORE.yml
     with:
       WRT_CONFIG: WMA301-2.1
-      # 专属通用配置：firewall4 等设置不影响通用 GENERAL.txt
-      WRT_GENERAL: GENERAL-WMA301
-      WRT_FIREWALL: firewall4
       # 独立的构建缓存命名空间，避免影响 MT7981/MT7986 的缓存
       WRT_CACHE_SCOPE: WMA301
       WRT_THEME: aurora
