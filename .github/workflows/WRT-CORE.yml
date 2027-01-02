@@ -336,7 +336,7 @@ jobs:
             # 不能按所有点号切分，否则 2.1 会跑到日期后面并破坏固件文件名。
             while IFS= read -r -d '' FILE; do
               BASE=$(basename "$FILE")
-              NAME="${BASE%.*}"
+              NAME=$(printf '%s\n' "${BASE%.*}" | grep -io "\($WRT_TARGET\).*")
               EXT="${BASE##*.}"
               NEW_FILE="$NAME-$WRT_INFO-$WRT_BRANCH-$WRT_WIFI-$WRT_DATE.$EXT"
               mv -f -- "$FILE" "./upload/$NEW_FILE"
